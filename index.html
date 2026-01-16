@@ -246,22 +246,68 @@
     }
 
     // LEVEL 4 CHECK (Sorting)
-    // Simple drag and drop implementation logic
+    // --- Touch & Drag Support für Level 4 ---
     const list = document.getElementById('sortList');
     let draggedItem = null;
 
-    list.addEventListener('dragstart', (e) => { draggedItem = e.target; setTimeout(() => e.target.style.display = 'none', 0); });
-    list.addEventListener('dragend', (e) => { setTimeout(() => { draggedItem.style.display = 'block'; draggedItem = null; }, 0); });
-    list.addEventListener('dragover', (e) => { e.preventDefault(); const afterElement = getDragAfterElement(list, e.clientY); if (afterElement == null) { list.appendChild(draggedItem); } else { list.insertBefore(draggedItem, afterElement); } });
-
+    // Gemeinsame Logik für Positionierung
     function getDragAfterElement(container, y) {
         const draggableElements = [...container.querySelectorAll('.sortable-item:not(.dragging)')];
         return draggableElements.reduce((closest, child) => {
             const box = child.getBoundingClientRect();
             const offset = y - box.top - box.height / 2;
-            if (offset < 0 && offset > closest.offset) { return { offset: offset, element: child }; } else { return closest; }
+            if (offset < 0 && offset > closest.offset) { 
+                return { offset: offset, element: child }; 
+            } else { 
+                return closest; 
+            }
         }, { offset: Number.NEGATIVE_INFINITY }).element;
     }
+
+    // Maus-Events (Standard)
+    list.addEventListener('dragstart', (e) => { 
+        draggedItem = e.target; 
+        e.target.classList.add('dragging');
+    });
+
+    list.addEventListener('dragend', (e) => { 
+        e.target.classList.remove('dragging');
+        draggedItem = null; 
+    });
+
+    list.addEventListener('dragover', (e) => { 
+        e.preventDefault(); 
+        const afterElement = getDragAfterElement(list, e.clientY); 
+        if (afterElement == null) { 
+            list.appendChild(draggedItem); 
+        } else { 
+            list.insertBefore(draggedItem, afterElement); 
+        } 
+    });
+
+    // Touch-Events (iOS / Android)
+    list.addEventListener('touchstart', (e) => {
+        draggedItem = e.target.closest('.sortable-item');
+        draggedItem.classList.add('dragging');
+        // Verhindert Scrollen während des Draggens
+        e.preventDefault(); 
+    }, { passive: false });
+
+    list.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        const touch = e.touches[0];
+        const afterElement = getDragAfterElement(list, touch.clientY);
+        if (afterElement == null) {
+            list.appendChild(draggedItem);
+        } else {
+            list.insertBefore(draggedItem, afterElement);
+        }
+    }, { passive: false });
+
+    list.addEventListener('touchend', (e) => {
+        draggedItem.classList.remove('dragging');
+        draggedItem = null;
+    });
 
     function checkStage4() {
         const items = document.querySelectorAll('.sortable-item');
